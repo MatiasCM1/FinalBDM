@@ -19,14 +19,13 @@ from tpf.paths import RESULTS
 
 
 def _write_json(path, obj):
-    """Guarda primero un temporal y después lo reemplaza."""
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(obj, indent=2, allow_nan=False), encoding="utf-8")
     os.replace(tmp, path)
 
 
 def subsample_eval_indices(indices, y_all, max_neg, seed):
-    """Conserva todos los positivos y toma hasta max_neg negativos con peso N_neg / n_neg."""
+    """Conserva todos los positivos y submuestrea hasta max_neg negativos con peso N_neg / n_neg."""
     idx = np.asarray(indices, dtype=int)
     if max_neg is None:
         return idx, None
@@ -121,10 +120,7 @@ def run_once(
     sample_weight_test=None,
     max_eval_neg=None,
 ):
-    """Carga split, arma contexto, infiere una sola vez y guarda todo.
-
-    model_id debe cambiar si cambia versión, estimadores u otra opción del modelo.
-    """
+    """Ejecuta una configuración del protocolo y guarda predicciones y métricas."""
     if not re.fullmatch(r"[A-Za-z0-9_-]+", model_id):
         raise ValueError("model_id solo admite letras, números, _ y -")
     base = Path(results_dir) if results_dir is not None else RESULTS
@@ -155,7 +151,6 @@ def run_once(
             sample_weight_test = w_te
     X_tr, y_tr = X.iloc[tr], y[tr]
 
-    # Ambos preprocesadores se ajustan SOLO con train y ANTES de armar el contexto.
     view = tabpfn_view().fit(X_tr)
     X_aux = None
     if strategy in {"nearmiss", "iht"}:

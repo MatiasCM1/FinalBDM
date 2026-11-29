@@ -1,14 +1,4 @@
-"""Carga de los datasets crudos como (X, y), sin transformar.
-
-Contrato (protocolo, paso 0):
-- No se limpia, imputa, codifica ni escala nada acá. Eso va en `preprocessing.py`
-  y SOLO se ajusta con train (anti-fuga).
-- Lo único que se hace: leer el CSV, validar que es el archivo esperado
-  (forma y positivos) y separar la target.
-- Se descartan las columnas identificadoras (`id_cols`): no son features.
-- Los valores esperados viven en SPECS; el test
-  los reutiliza.
-"""
+"""Carga y validación básica de los datasets crudos."""
 
 from __future__ import annotations
 
@@ -21,7 +11,7 @@ from tpf.paths import DATA_RAW
 
 
 class DataIntegrityError(ValueError):
-    """El archivo leído no coincide con lo esperado (versión, descarga corrupta, etc.)."""
+    """El archivo leído no coincide con la especificación esperada."""
 
 
 @dataclass(frozen=True)
@@ -30,14 +20,13 @@ class DatasetSpec:
     filename: str
     target: str
     n_rows: int
-    n_cols: int  # columnas del CSV, incluida la target
+    n_cols: int
     n_pos: int
     id_cols: tuple[str, ...] = ()
     allow_missing_features: bool = True
 
 
 SPECS: dict[str, DatasetSpec] = {
-    # D1: ULB Credit Card Fraud (0,17 %). Time, V1-V28, Amount, Class.
     "ulb": DatasetSpec(
         name="ulb",
         filename="creditcard.csv",
@@ -47,7 +36,6 @@ SPECS: dict[str, DatasetSpec] = {
         n_pos=492,
         allow_missing_features=False,
     ),
-    # D0: Home Credit, solo application_train.csv (limitación declarada, decisión #10).
     "home_credit": DatasetSpec(
         name="home_credit",
         filename="application_train.csv",
@@ -57,7 +45,6 @@ SPECS: dict[str, DatasetSpec] = {
         n_pos=24_825,
         id_cols=("SK_ID_CURR",),
     ),
-    # D2: IEEE-CIS Fraud Detection.
     "ieee_cis": DatasetSpec(
         name="ieee_cis",
         filename="train_transaction.csv",
@@ -105,9 +92,7 @@ def load_from_spec(
     """Lee `spec.filename`, valida y devuelve (X, y) con índice 0..n-1."""
     path = Path(data_dir if data_dir is not None else DATA_RAW) / spec.filename
     if not path.exists():
-        raise FileNotFoundError(
-            f"No existe {path}. Descargarlo y registrarlo en data/MANIFEST.md (ver Día 2)."
-        )
+        raise FileNotFoundError(f"No existe {path}. Descargarlo en data/raw/.")
     df = pd.read_csv(path)
     _validate(df, spec, path)
 
@@ -117,26 +102,18 @@ def load_from_spec(
 
 
 def load_ulb(data_dir: str | Path | None = None) -> tuple[pd.DataFrame, pd.Series]:
-    """D1. X: 30 columnas (Time, V1-V28, Amount) float64; y: Class int8."""
     return load_from_spec(SPECS["ulb"], data_dir)
 
 
 def load_home_credit(data_dir: str | Path | None = None) -> tuple[pd.DataFrame, pd.Series]:
-    """D0. X: 120 columnas (sin SK_ID_CURR), con NaN y categóricas como texto; y: TARGET int8."""
     return load_from_spec(SPECS["home_credit"], data_dir)
 
 
-# Forma esperada del archivo train_identity.csv.
 IEEE_IDENTITY_SHAPE = (144_233, 41)
 
 
 def load_ieee_cis(data_dir: str | Path | None = None) -> tuple[pd.DataFrame, pd.Series]:
-    """D2. Une transaction e identity por TransactionID y devuelve (X, y).
-
-    Se conserva cada transacción, incluso cuando no tiene datos de identidad.
-    No se imputan, escalan ni codifican variables en este paso.
-    """
-
+    """Une train_transaction y train_identity por TransactionID y devuelve (X, y)."""
     root = Path(data_dir if data_dir is not None else DATA_RAW)
     transaction_path = root / "train_transaction.csv"
     identity_path = root / "train_identity.csv"
@@ -145,12 +122,10 @@ def load_ieee_cis(data_dir: str | Path | None = None) -> tuple[pd.DataFrame, pd.
         if not path.exists():
             raise FileNotFoundError(f"No existe {path}. Descargarlo de IEEE-CIS en Kaggle.")
 
-    # El archivo principal tiene las transacciones y la etiqueta isFraud.
     transaction = pd.read_csv(transaction_path, low_memory=False)
     spec = SPECS["ieee_cis"]
     _validate(transaction, spec, transaction_path)
 
-    # Identity aporta información adicional para parte de las transacciones.
     identity = pd.read_csv(identity_path, low_memory=False)
 
     if identity.shape != IEEE_IDENTITY_SHAPE:
@@ -173,7 +148,6 @@ def load_ieee_cis(data_dir: str | Path | None = None) -> tuple[pd.DataFrame, pd.
             "ieee_cis: identity contiene transacciones que no están en transaction"
         )
 
-    # Left join: no se pierden transacciones sin información de identity.
     df = transaction.merge(
         identity,
         on="TransactionID",
@@ -197,7 +171,6 @@ def load_ieee_cis(data_dir: str | Path | None = None) -> tuple[pd.DataFrame, pd.
 
 
 def load_dataset(name: str, data_dir: str | Path | None = None) -> tuple[pd.DataFrame, pd.Series]:
-    """Punto de entrada por nombre (los de configs/default.yaml)."""
     if name == "ieee_cis":
         return load_ieee_cis(data_dir)
     if name not in SPECS:

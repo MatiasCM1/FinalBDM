@@ -27,7 +27,6 @@ def choose_thresholds(y_val, p_val, pi_ctx, sample_weight=None):
     denominator = np.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
     mcc = np.divide(tp * tn - fp * fn, denominator, out=np.zeros(len(end)), where=denominator > 0)
 
-    # Si hay empate, preferimos el umbral más alto (menos falsas alarmas).
     scores = np.r_[0.0, mcc]
     thresholds = np.r_[np.nextafter(ps[0], np.inf), ps[end]]
     best = int(np.argmax(scores))

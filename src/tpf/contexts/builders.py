@@ -1,19 +1,4 @@
-"""Construcción del contexto para TabPFN (Uniform, Stratified, Balanced, NearMiss).
-
-Contrato:
-    build_context(y_tr, m, strategy, seed, X_tr=None) -> (idx, meta)
-
-- idx: posiciones dentro de train, sin repetidos y ordenadas.
-  Devuelve índices, no datos.
-- meta: ContextMeta con los conteos reales del contexto (n_pos, n_neg, pi_ctx, capped).
-- La semilla gobierna el muestreo (protocolo: misma semilla para split y contexto).
-- X_tr: solo lo usa NearMiss. Debe ser la vista `aux_view` ajustada solo con train
-  (numérica, sin NaN, una fila por elemento de y_tr).
-
-NearMiss-2: se eligen los positivos igual que en Balanced y se
-completan con los negativos de menor distancia media a los NEARMISS_K positivos más
-lejanos. Se calcula por bloques para no armar la matriz negativos x positivos completa.
-"""
+"""Construcción de contextos para TabPFN (Uniform, Stratified, Balanced, NearMiss e IHT)."""
 
 from __future__ import annotations
 
@@ -27,8 +12,8 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from tpf.contexts.expected import expected_context_positives
 
 STRATEGIES = ("uniform", "stratified", "balanced", "nearmiss", "iht")
-NEARMISS_K = 3  # n_neighbors de Mqadi et al.
-CHUNK = 2_000  # negativos por bloque de distancias
+NEARMISS_K = 3
+CHUNK = 2_000
 
 
 @dataclass(frozen=True)
@@ -38,29 +23,23 @@ class ContextMeta:
     seed: int
     n_pos: int
     n_neg: int
-    pi_ctx: float  # proporción real de positivos en el contexto (insumo de R1)
-    capped: bool  # True si no hubo positivos suficientes para llegar a 50/50
+    pi_ctx: float
+    capped: bool
 
 
 def _nearmiss2_negatives(X, neg, pos_sel, n_sel, k=NEARMISS_K, chunk=CHUNK) -> np.ndarray:
-    """Los n_sel negativos con menor distancia media a los k positivos más lejanos."""
     X_pos = X[pos_sel]
     k = min(k, len(pos_sel))
     score = np.empty(len(neg))
     for i in range(0, len(neg), chunk):
         d = euclidean_distances(X[neg[i : i + chunk]], X_pos)
         score[i : i + chunk] = np.partition(d, -k, axis=1)[:, -k:].mean(axis=1)
-    return neg[np.argsort(score, kind="stable")[:n_sel]]  # estable => determinista
+    return neg[np.argsort(score, kind="stable")[:n_sel]]
 
 
 def _iht_negatives(
     X: np.ndarray, y: np.ndarray, neg: np.ndarray, n_sel: int, seed: int
 ) -> np.ndarray:
-    """Selecciona los n_sel negativos más fáciles de clasificar como negativos (IHT).
-
-    Descarta las instancias mayoritarias con alta 'dureza' (baja p(y=0|x) out-of-fold).
-    Desempata de forma determinista con la semilla para evitar sesgo por orden de fila.
-    """
     if X is None or len(X) != len(y):
         raise ValueError("iht necesita X_tr con una fila por cada elemento de y_tr.")
 
@@ -76,7 +55,6 @@ def _iht_negatives(
         random_state=seed,
     )
 
-    # Clasificador que estima la probabilidad de cada clase.
     modelo = RandomForestClassifier(
         n_estimators=50,
         max_depth=10,
@@ -94,12 +72,8 @@ def _iht_negatives(
         n_jobs=1,
     )
 
-    # La columna 0 representa la probabilidad de la clase negativa.
     prob_neg = probabilidades[neg, 0]
 
-    # Ordenamos los negativos desde los más fáciles de reconocer
-    # hasta los más difíciles.
-    # La semilla se usa para desempatar de forma determinista.
     rng_tie = np.random.default_rng(seed)
     tie_breaker = rng_tie.random(len(neg))
     orden = np.lexsort((tie_breaker, -prob_neg))
@@ -126,7 +100,7 @@ def build_context(
 
     if strategy == "uniform":
         idx = rng.choice(n, size=m, replace=False)
-    else:  # stratified, balanced y nearmiss eligen los positivos igual; difieren en los negativos
+    else:
         pos, neg = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
         if len(pos) == 0:
             raise ValueError("train no tiene positivos.")

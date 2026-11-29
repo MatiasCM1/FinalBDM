@@ -7,10 +7,10 @@ from scipy.stats import hypergeom
 
 @dataclass(frozen=True)
 class ExpectedContext:
-    n_pos: float  # positivos esperados en el contexto
-    pi_ctx: float  # proporción de positivos en el contexto
-    p_zero_pos: float  # prob. de que el contexto no tenga ningún positivo
-    capped: bool  # True si no hay positivos suficientes para llegar a 50/50
+    n_pos: float
+    pi_ctx: float
+    p_zero_pos: float
+    capped: bool
 
 
 def expected_context_positives(
@@ -26,7 +26,6 @@ def expected_context_positives(
     elif strategy == "stratified":
         k = max(round(m * pi), 1)
     elif strategy in {"balanced", "nearmiss", "iht"}:
-        # se toman primero los positivos y se completa con negativos.
         k = min(pos_train, m // 2)
         capped = pos_train < m // 2
     else:

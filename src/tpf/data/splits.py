@@ -1,9 +1,4 @@
-"""Particiones train/val/test estratificadas.
-
-- Dos etapas: train vs (val+test), y luego val vs test. Ambas estratificadas por la target.
-- La semilla gobierna la partición. Se guardan SOLO índices (parquet largo: idx, part).
-- Los hashes de índices van al manifiesto, para verificar reproducibilidad.
-"""
+"""Particiones estratificadas train/val/test y utilidades de hashing."""
 
 from __future__ import annotations
 
@@ -22,7 +17,6 @@ PARTS = ("train", "val", "test")
 def make_split(
     y, seed: int, fractions: tuple[float, float, float] = (0.6, 0.2, 0.2)
 ) -> dict[str, np.ndarray]:
-    """Devuelve {'train','val','test'} -> índices posicionales ordenados."""
     y = np.asarray(y)
     f_tr, f_va, f_te = fractions
     if abs(f_tr + f_va + f_te - 1.0) > 0.001:
@@ -62,7 +56,6 @@ def index_hash(idx: np.ndarray) -> str:
 
 
 def summarize(parts: dict[str, np.ndarray], y) -> dict[str, dict]:
-    """n, positivos y hash de índices por partición"""
     y = np.asarray(y)
     return {
         p: {
@@ -75,17 +68,14 @@ def summarize(parts: dict[str, np.ndarray], y) -> dict[str, dict]:
 
 
 def row_hashes(X: pd.DataFrame) -> np.ndarray:
-    """Hash por fila sobre las features (para detectar duplicados exactos)."""
     return pd.util.hash_pandas_object(X, index=False).to_numpy()
 
 
 def duplicates_global(h: np.ndarray, y) -> dict[str, int]:
-    """Filas que repiten otra fila anterior"""
     dup = pd.Series(h).duplicated(keep="first").to_numpy()
     return {"n_dup_rows": int(dup.sum()), "n_dup_pos": int(np.asarray(y)[dup].sum())}
 
 
 def duplicates_cross(h: np.ndarray, parts: dict[str, np.ndarray]) -> dict[str, int]:
-    """Filas de val/test con una copia exacta en train (fuga por duplicados)."""
     h_train = h[parts["train"]]
     return {p: int(np.isin(h[parts[p]], h_train).sum()) for p in ("val", "test")}

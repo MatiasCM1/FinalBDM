@@ -227,7 +227,6 @@ def evaluate(y_true, p_fraud, threshold=0.5, sample_weight=None, n_bins=10):
 def _histogram_overlap(
     v0: np.ndarray, w0: np.ndarray, v1: np.ndarray, w1: np.ndarray, n_bins: int = 20
 ) -> float:
-    """Coeficiente de solapamiento OVL en [0, 1] entre dos distribuciones 1D ponderadas."""
     if len(v0) == 0 or len(v1) == 0 or w0.sum() <= 0 or w1.sum() <= 0:
         return float("nan")
     lo = float(min(v0.min(), v1.min()))
@@ -251,16 +250,7 @@ def analyze_feature_distributions(
     top_k: int = 15,
     n_bins: int = 20,
 ) -> list[dict]:
-    """Analiza qué variables influyeron en la predicción y el solapamiento de distribuciones.
-
-    Devuelve una lista ordenada por `abs(corr_with_pred)` con las `top_k` variables numéricas:
-    - corr_with_pred: correlación de rangos (Spearman) entre la variable y la probabilidad predicha.
-    - corr_with_true: correlación de rangos (Spearman) entre la variable y la etiqueta real.
-    - overlap_true: solapamiento [0..1] de la variable entre y=0 e y=1 reales.
-    - overlap_pred: solapamiento [0..1] de la variable entre pred=0 y pred=1 según `threshold`.
-    - ks_true / ks_pred: separación Kolmogorov-Smirnov entre las dos distribuciones.
-    - cuantiles (q10, q50, q90) en negativos vs positivos (reales y predichos).
-    """
+    """Correlación de Spearman, solapamiento y KS para las top_k variables numéricas."""
     import pandas as pd
     from scipy.stats import spearmanr
 
