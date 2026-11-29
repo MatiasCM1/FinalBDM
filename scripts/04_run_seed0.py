@@ -1,7 +1,4 @@
-"""TabPFN-2.5 en D0/D1, semilla 0, Uniform/Balanced y m=1k/5k.
-
-Las predicciones se guardan una vez; R0/R1/R2 se evalúan luego sin GPU.
-"""
+"""Corridas de TabPFN-2.5 en Home Credit y ULB para semilla 0."""
 
 from __future__ import annotations
 
@@ -39,8 +36,6 @@ METRICS = (
 
 
 def make_predict_fn(cfg, n_estimators, batch_size):
-    """Devuelve la función que usa el runner para una única corrida."""
-
     def predict_fn(X_ctx, y_ctx, X_val, X_test, cat_cols):
         clf = None
         try:
@@ -73,8 +68,6 @@ def make_predict_fn(cfg, n_estimators, batch_size):
 
 
 def export_summary(model_id):
-    """Genera 24 filas: 8 configuraciones x 3 reglas."""
-
     rows = []
 
     for dataset in DATASETS:

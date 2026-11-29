@@ -10,18 +10,17 @@ else
     VENV_PY := .venv/bin/python
 endif
 
-# Usa el Python del .venv si existe (no hace falta activarlo); si no, el del sistema.
 PY ?= $(if $(wildcard $(VENV_PY)),$(VENV_PY),python)
 
 .PHONY: setup check test lint fmt clean
 
-setup:       ## Crea .venv e instala todo
+setup:
 	$(SETUP_CMD)
 
-check:       ## Verifica entorno, GPU y token
+check:
 	$(PY) scripts/check_env.py
 
-test:        ## Tests rápidos (sin GPU ni descarga de pesos)
+test:
 	$(PY) -m pytest -m "not slow and not gpu"
 
 lint:

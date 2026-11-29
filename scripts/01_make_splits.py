@@ -49,7 +49,7 @@ def main() -> None:
             parts = make_split(y, seed, fr)
             save_split(parts, name, seed)
             info = summarize(parts, y)
-            info["dup_cross"] = duplicates_cross(h, parts)  # val/test con copia exacta en train
+            info["dup_cross"] = duplicates_cross(h, parts)
             entry["by_seed"][str(seed)] = info
             print(
                 f"seed {seed}: "
@@ -61,7 +61,6 @@ def main() -> None:
         manifest["datasets"][name] = entry
 
     out = DATA_SPLITS / "MANIFEST_splits.json"
-    # Guardar manifiesto, actualizando datasets previos si existían
     if out.exists():
         prev = json.loads(out.read_text(encoding="utf-8"))
         prev["datasets"].update(manifest["datasets"])

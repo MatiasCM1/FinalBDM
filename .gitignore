@@ -1,4 +1,4 @@
-# ---- Python ----
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -11,35 +11,33 @@ dist/
 .coverage
 htmlcov/
 
-# ---- Entornos virtuales ----
+# Entornos virtuales
 .venv/
 venv/
 env/
 
-# ---- Secretos ----
+# Secretos
 .env
 *.token
 kaggle.json
 
-# ---- Datos: crudos y derivados ----
+# Datos
 data/raw/*
 data/interim/*
 data/splits/*.parquet
-# ...pero sí los manifiestos con hashes y los .gitkeep
 !data/raw/.gitkeep
 !data/interim/.gitkeep
 !data/splits/.gitkeep
 !data/MANIFEST.md
 !data/splits/MANIFEST*.json
 
-# ---- Resultados de corridas (probabilidades, logs): se regeneran ----
+# Resultados
 results/*
 !results/.gitkeep
-# Tablas finales chicas que sí se citan en el informe (opt-in explícito):
 !results/summary/
 !results/summary/**
 
-# ---- Pesos / cachés de modelos ----
+# Pesos y cachés
 *.ckpt
 *.safetensors
 *.pt
@@ -47,13 +45,13 @@ results/*
 .cache/
 tabpfn_cache/
 
-# ---- Reportes: figuras temporales y logs de compilación ----
+# Reportes temporales
 reports/tmp/
 *.aux
 *.log
 *.synctex.gz
 
-# ---- Editores / SO ----
+# Editores / SO
 .vscode/*
 !.vscode/settings.json
 .idea/
@@ -61,5 +59,4 @@ reports/tmp/
 Thumbs.db
 desktop.ini
 
-# ---- Otros ----
 docs/

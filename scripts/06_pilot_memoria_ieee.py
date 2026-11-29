@@ -209,7 +209,6 @@ def main():
     if psutil is None:
         print("[AVISO] Para medir también la RAM, instalar: python -m pip install psutil")
 
-    # Carpeta temporal distinta en cada ejecución: nunca usa una corrida cacheada.
     with tempfile.TemporaryDirectory(prefix="ieee_pilot_", dir=RESULTS) as temp_dir:
         for m in args.sizes:
             for strategy in args.strategies:
@@ -255,7 +254,7 @@ def main():
                         if "w_val" not in pred or "w_test" not in pred:
                             raise ValueError("Faltan los pesos de evaluación")
 
-                except Exception as exc:  # noqa: BLE001 - registrar errores del piloto
+                except Exception as exc:
                     status, error = "error", f"{type(exc).__name__}: {exc}"
 
                 finally:

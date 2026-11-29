@@ -1,4 +1,4 @@
-"""Piloto D08/D09: TabPFN-2.5, contextos m=1k/5k/10k y lotes de predicción.
+"""Piloto de tiempos y VRAM de TabPFN-2.5 para contextos m=1k/5k/10k y lotes de predicción.
 
 Uso:
     python scripts/03_pilot_tabpfn.py
@@ -218,7 +218,7 @@ def run_case(dataset: str, strategy: str, n_estimators: int, cfg: dict, m: int =
                     f"VRAM pico {reserved:.1f} MiB"
                 )
 
-            except Exception as exc:  # noqa: BLE001 - registrar OOM
+            except Exception as exc:
                 row.update(
                     {
                         "status": "error_predict",
@@ -230,7 +230,7 @@ def run_case(dataset: str, strategy: str, n_estimators: int, cfg: dict, m: int =
 
             rows.append(row)
 
-    except Exception as exc:  # noqa: BLE001 - registrar fallas de creación/fit
+    except Exception as exc:
         print(f"  [ERROR] Creación/fit: {type(exc).__name__}: {exc}")
         rows = [
             {

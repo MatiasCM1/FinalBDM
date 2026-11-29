@@ -1,9 +1,3 @@
-"""Tests de loaders.py.
-
-- Los tests sintéticos validan la carga sin necesitar los CSV reales.
-- Los tests con datos reales se saltean si faltan los archivos.
-"""
-
 from __future__ import annotations
 
 import pandas as pd
@@ -36,12 +30,7 @@ def test_specs_match_protocol():
     assert SPECS["ieee_cis"].n_pos == 20_663 and SPECS["ieee_cis"].n_rows == 590_540
 
 
-# ---------------- datos sintéticos ----------------
-
-
 def test_ieee_cis_join_sintetico(tmp_path, monkeypatch):
-    """Comprueba que el join conserve todas las transacciones y su orden."""
-
     transaction = pd.DataFrame(
         {
             "TransactionID": [10, 11, 12],
@@ -62,7 +51,6 @@ def test_ieee_cis_join_sintetico(tmp_path, monkeypatch):
     transaction.to_csv(tmp_path / "train_transaction.csv", index=False)
     identity.to_csv(tmp_path / "train_identity.csv", index=False)
 
-    # Adaptamos los tamaños esperados solamente para este test pequeño.
     spec = DatasetSpec(
         name="ieee_cis",
         filename="train_transaction.csv",
@@ -87,15 +75,11 @@ def test_ieee_cis_join_sintetico(tmp_path, monkeypatch):
     assert pd.isna(X.loc[1, "DeviceType"])
     assert X.loc[2, "DeviceType"] == "mobile"
 
-    # Un ID duplicado en identity debe ser rechazado.
     identity.loc[1, "TransactionID"] = 12
     identity.to_csv(tmp_path / "train_identity.csv", index=False)
 
     with pytest.raises(DataIntegrityError, match="repetidos"):
         load_dataset("ieee_cis", tmp_path)
-
-
-# ---------------- datos reales ----------------
 
 
 @pytest.mark.slow

@@ -5,10 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tpf"
 version = "0.1.0"
-description = "Remuestreo o umbral: construcción de contexto para TFMs bajo desbalance extremo"
+description = "Construcción de contexto y umbrales para TFMs bajo desbalance extremo"
 requires-python = ">=3.10,<3.14"
 readme = "README.md"
-# Las dependencias viven en requirements*.txt (torch se instala aparte con CUDA).
 
 [tool.setuptools.packages.find]
 where = ["src"]

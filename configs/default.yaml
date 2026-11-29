@@ -1,4 +1,3 @@
-# Parámetros del protocolo experimental (única fuente de verdad; no hardcodear en el código).
 seeds: [0, 1, 2, 3, 4, 5, 6, 7]
 
 split:
@@ -13,15 +12,15 @@ context:
   sizes: [1000, 5000, 10000]
   strategies: [uniform, stratified, balanced, nearmiss, iht]
 
-decision_rules: [R0, R1, R2]      # R0=0.5 | R1=pi_ctx | R2=argmax MCC en val
+decision_rules: [R0, R1, R2]
 
 tabpfn:
-  model_version: "v2.5"           # ModelVersion.V2_5
+  model_version: "v2.5"
   fit_mode: low_memory
   memory_saving_mode: auto
-  balance_probabilities: false    # el efecto debe atribuirse a R0/R1/R2
+  balance_probabilities: false
   n_estimators: 8
-  predict_batch_size: 5000        # optimizado tras piloto (pico VRAM <= 4.1 GB de 6 GB)
+  predict_batch_size: 5000
 
 paths:
   data_raw: data/raw

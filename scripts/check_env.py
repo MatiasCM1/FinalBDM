@@ -119,7 +119,7 @@ def main() -> int:
     if args.tabpfn:
         try:
             ok &= smoke_tabpfn()
-        except Exception as exc:  # noqa: BLE001 - diagnóstico: mostrar cualquier causa
+        except Exception as exc:
             print(f"{FAIL} smoke test TabPFN: {type(exc).__name__}: {exc}")
             ok = False
     print("\nEntorno listo." if ok else "\nHay problemas: revisar los [FAIL] de arriba.")

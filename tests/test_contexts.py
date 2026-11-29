@@ -27,7 +27,7 @@ def y_ulb():
 def test_size_uniqueness_and_meta(y_ulb, strategy, m):
     idx, meta = build_context(y_ulb, m, strategy, seed=0)
     assert len(idx) == m
-    assert np.all(np.diff(idx) > 0)  # ordenado y sin repetidos
+    assert np.all(np.diff(idx) > 0)
     assert idx.min() >= 0 and idx.max() < N_ULB
     assert meta.n_pos == int(y_ulb[idx].sum())
     assert meta.n_pos + meta.n_neg == m
@@ -61,19 +61,18 @@ def test_counts_match_table2(y_ulb, strategy, m, n_pos, capped):
 
 
 def test_balanced_not_capped_is_50_50():
-    y = make_y(10_000, 800)  # tipo Home Credit (8 %)
+    y = make_y(10_000, 800)
     _, meta = build_context(y, 1_000, "balanced", seed=0)
     assert meta.n_pos == 500 and meta.pi_ctx == 0.5 and not meta.capped
 
 
 def test_stratified_keeps_at_least_one_positive():
-    y = make_y(20_000, 3)  # m * pi = 0.15 -> se fuerza 1
+    y = make_y(20_000, 3)
     _, meta = build_context(y, 1_000, "stratified", seed=0)
     assert meta.n_pos == 1
 
 
 def test_uniform_ignores_class(y_ulb):
-    # Promedio de positivos sobre muchas semillas ≈ m * pi = 1.726
     mean = np.mean([build_context(y_ulb, 1_000, "uniform", s)[1].n_pos for s in range(300)])
     assert abs(mean - 1_000 * POS_ULB / N_ULB) < 0.5
 
@@ -83,7 +82,7 @@ def test_context_is_subset_of_train(strategy):
     y = make_y(20_000, 35)
     parts = make_split(y, seed=0)
     idx, _ = build_context(y[parts["train"]], 1_000, strategy, seed=0)
-    global_idx = parts["train"][idx]  # así lo hará el runner
+    global_idx = parts["train"][idx]
     assert np.isin(global_idx, parts["train"]).all()
     assert not np.isin(global_idx, parts["val"]).any()
     assert not np.isin(global_idx, parts["test"]).any()
@@ -94,9 +93,6 @@ def test_invalid_inputs(y_ulb):
         build_context(y_ulb, N_ULB + 1, "uniform", seed=0)
     with pytest.raises(ValueError, match="desconocida"):
         build_context(y_ulb, 1_000, "foo", seed=0)
-
-
-# ------------------------------- NearMiss -------------------------------
 
 
 def make_xy(n, n_pos, d=5, seed=0):
@@ -113,7 +109,6 @@ def test_nearmiss_picks_closest_negatives(n_pos, m, capped):
     idx, meta = build_context(y, m, "nearmiss", seed=0, X_tr=X)
     assert len(idx) == m and np.all(np.diff(idx) > 0)
     assert meta.capped is capped and meta.n_pos == min(n_pos, m // 2)
-    # referencia por fuerza bruta: distancia media a los 3 positivos más lejanos
     pos_sel = idx[y[idx] == 1]
     neg = np.flatnonzero(y == 0)
     score = np.sort(cdist(X[neg], X[pos_sel]), axis=1)[:, -3:].mean(axis=1)
@@ -141,9 +136,6 @@ def test_nearmiss_requires_X(y_ulb):
         build_context(y_ulb, 1_000, "nearmiss", seed=0)
     with pytest.raises(ValueError, match="X_tr"):
         build_context(y_ulb, 1_000, "nearmiss", seed=0, X_tr=np.zeros((10, 3)))
-
-
-# -------------------------------- IHT --------------------------------
 
 
 def test_iht_requires_X(y_ulb):

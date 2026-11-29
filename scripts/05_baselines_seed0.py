@@ -190,7 +190,6 @@ def main():
 
         tr, va, te = (parts[part] for part in ("train", "val", "test"))
 
-        # El preprocesamiento se ajusta SOLO con train.
         preprocessor = aux_view().fit(X.iloc[tr])
 
         X_train = preprocessor.transform(X.iloc[tr]).to_numpy(dtype=np.float32)
