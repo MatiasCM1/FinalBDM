@@ -12,17 +12,6 @@ from tpf.data.loaders import (
 )
 from tpf.paths import DATA_RAW
 
-TOY = DatasetSpec(
-    name="toy",
-    filename="toy.csv",
-    target="y",
-    n_rows=100,
-    n_cols=4,
-    n_pos=10,
-    id_cols=("id",),
-    allow_missing_features=False,
-)
-
 
 def test_specs_match_protocol():
     assert SPECS["ulb"].n_pos == 492 and SPECS["ulb"].n_rows == 284_807
